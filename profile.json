@@ -1,0 +1,27 @@
+{
+  "username": "SomeEvilAce",
+  "name": "SomeEvilAce",
+  "greeting": "Hi! I'm",
+  "typingPrefix": "I build ",
+  "typing": [
+    "security systems for Roblox.",
+    "logging systems for games.",
+    "web interfaces."
+  ],
+  "badges": [
+    { "icon": "pin", "text": "Moscow" },
+    { "icon": "code", "text": "Roblox" },
+    { "icon": "briefcase", "text": "BlehBinary" }
+  ],
+  "about": [
+    { "label": "Roblox", "text": "I write code, design maps, and handle administration at 2nd time’s the Charm!" },
+    { "label": "QA", "text": "I test NxGram." },
+    { "label": "BlehBinary", "text": "I run my own studio, offer services, and built the studio website myself." }
+  ],
+  "links": [
+    { "id": "site", "icon": "globe", "text": "Website", "url": "https://acey.acecloud.space" },
+    { "id": "discord", "icon": "discord", "text": "Discord", "url": "" },
+    { "id": "tiktok", "icon": "tiktok", "text": "TikTok", "url": "" },
+    { "id": "youtube", "icon": "youtube", "text": "YouTube", "url": "" }
+  ]
+}
