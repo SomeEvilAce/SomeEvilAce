@@ -12,8 +12,23 @@ const cfg = JSON.parse(readFileSync(join(root, "profile.json"), "utf8"));
 const icons = JSON.parse(readFileSync(join(here, "icons.json"), "utf8"));
 const font = JSON.parse(readFileSync(join(here, "glyphs.json"), "utf8"));
 const DEMO = process.argv.includes("--demo");
+const TZ = process.env.PROFILE_TIMEZONE || "Europe/Moscow";
+const DAY = 86400000;
+const dateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+});
+function calendarDay(now = new Date()) {
+  const parts = Object.fromEntries(dateFormatter.formatToParts(now).map(p => [p.type, p.value]));
+  return Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day));
+}
+function updateStamp(now = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(now).map(p => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}${TZ === "Europe/Moscow" ? " MSK" : ""}`;
+}
 
-// ---------- palette (from style.css of the site) ----------
 const C = {
   bg: "#0b1119", text: "#e8eff3", muted: "#acbdcb", accent: "#a9d9f4",
   line: "#8ebcda", lineOpacity: 0.27,
@@ -27,7 +42,6 @@ const LVL = ["#102133", "#18354a", "#25506e", "#3f7fa3", "#7bb6d6"]; // calendar
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const fmt = (n) => Number(n).toLocaleString("en-US");
 
-// ---------- pixel font as outlines ----------
 const cpOf = (ch) => (font.glyphs[ch.codePointAt(0)] ? ch.codePointAt(0) : 63);
 function layout(str, P) {
   const s = P / font.unit;
@@ -78,7 +92,6 @@ ${body}
   }
 }
 
-// ---------- pixel shapes ----------
 function notchD(x, y, w, h, n = 8, st = 4) {
   const p = [[n, 0], [w - n, 0], [w - n, st], [w - st, st], [w - st, n], [w, n], [w, h - n], [w - st, h - n],
     [w - st, h - st], [w - n, h - st], [w - n, h], [n, h], [n, h - st], [st, h - st], [st, h - n], [0, h - n],
@@ -97,7 +110,7 @@ function icon(name, x, y, scale, fill) {
 }
 const iconSize = (name, scale) => [icons[name].w * scale, icons[name].h * scale];
 
-// pixel "liquid" decoration (static take on the site's plasma background)
+// pixel "liquid" decoration
 function liquid(x0, y0, w, h, balls, cell = 10) {
   const levels = [[], [], [], []];
   const field = (px, py) => {
@@ -117,50 +130,91 @@ function liquid(x0, y0, w, h, balls, cell = 10) {
       run = { x: cx, lv, len: cell };
     }
   }
-  // paint low levels first; higher levels sit on top
   let out = "";
   for (let i = 0; i < 4; i++) {
-    // each level is drawn for cells at >= its threshold, so lower levels cover the same cells beneath
     out += `<path d="${levels[i].join("")}" fill="${RAMP[i]}"/>`;
   }
   return out;
 }
 
-// ---------- data ----------
 async function loadData() {
   if (DEMO) return demoData();
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
   if (!token) throw new Error("Set GH_TOKEN (or use --demo)");
-  const query = `query($login:String!){
+  async function graphql(query, variables) {
+    for (let attempt = 0; ; attempt++) {
+      let res;
+      try {
+        res = await fetch("https://api.github.com/graphql", {
+          method: "POST",
+          headers: { Authorization: `bearer ${token}`, "Content-Type": "application/json", "User-Agent": "profile-readme" },
+          body: JSON.stringify({ query, variables }),
+          signal: AbortSignal.timeout(30000),
+        });
+      } catch (error) {
+        if (attempt >= 2) throw error;
+        await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** attempt));
+        continue;
+      }
+      if (res.status >= 500 && attempt < 2) {
+        await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** attempt));
+        continue;
+      }
+      const json = await res.json();
+      if (!res.ok || json.errors || !json.data) {
+        throw new Error("GitHub API error (" + res.status + "): " + JSON.stringify(json.errors || json.message || "No data").slice(0, 500));
+      }
+      return json.data;
+    }
+  }
+  const { user: u } = await graphql(`query($login:String!){
     user(login:$login){
       avatarUrl
       followers{ totalCount }
       all: repositories(ownerAffiliations:OWNER, privacy:PUBLIC){ totalCount }
-      repositories(first:100, ownerAffiliations:OWNER, privacy:PUBLIC, isFork:false, orderBy:{field:PUSHED_AT, direction:DESC}){
-        nodes{ stargazerCount languages(first:6, orderBy:{field:SIZE, direction:DESC}){ edges{ size node{ name } } } }
-      }
       contributionsCollection{
         contributionCalendar{ totalContributions weeks{ contributionDays{ date contributionCount } } }
       }
     }
-  }`;
-  const res = await fetch("https://api.github.com/graphql", {
-    method: "POST",
-    headers: { Authorization: `bearer ${token}`, "Content-Type": "application/json", "User-Agent": "profile-readme" },
-    body: JSON.stringify({ query, variables: { login: cfg.username } }),
-  });
-  const json = await res.json();
-  if (!res.ok || json.errors || !json.data?.user) throw new Error("GitHub API error: " + JSON.stringify(json.errors || json).slice(0, 400));
-  const u = json.data.user;
-  const days = {};
+  }`, { login: cfg.username });
+  if (!u) throw new Error("GitHub user not found: " + cfg.username);
+  const days = Object.create(null);
   for (const w of u.contributionsCollection.contributionCalendar.weeks)
     for (const d of w.contributionDays) days[d.date] = d.contributionCount;
-  const langs = {};
+  const langs = Object.create(null);
   let stars = 0;
-  for (const r of u.repositories.nodes) {
-    stars += r.stargazerCount;
-    for (const e of r.languages.edges) langs[e.node.name] = (langs[e.node.name] || 0) + e.size;
-  }
+  const addLanguages = connection => {
+    for (const e of connection.edges) langs[e.node.name] = (langs[e.node.name] || 0) + e.size;
+  };
+  let after = null;
+  do {
+    const page = await graphql(`query($login:String!, $after:String){
+      user(login:$login){
+        repositories(first:50, after:$after, ownerAffiliations:OWNER, privacy:PUBLIC, isFork:false, orderBy:{field:NAME, direction:ASC}){
+          pageInfo{ hasNextPage endCursor }
+          nodes{ id stargazerCount languages(first:30, orderBy:{field:SIZE, direction:DESC}){
+            pageInfo{ hasNextPage endCursor } edges{ size node{ name } }
+          } }
+        }
+      }
+    }`, { login: cfg.username, after });
+    const repos = page.user.repositories;
+    for (const r of repos.nodes) {
+      stars += r.stargazerCount;
+      let languages = r.languages;
+      addLanguages(languages);
+      while (languages.pageInfo.hasNextPage) {
+        const more = await graphql(`query($id:ID!, $after:String){
+          node(id:$id){ ... on Repository { languages(first:100, after:$after, orderBy:{field:SIZE, direction:DESC}){
+            pageInfo{ hasNextPage endCursor } edges{ size node{ name } }
+          } } }
+        }`, { id: r.id, after: languages.pageInfo.endCursor });
+        languages = more.node.languages;
+        addLanguages(languages);
+      }
+    }
+    after = repos.pageInfo.hasNextPage ? repos.pageInfo.endCursor : null;
+  } while (after);
   return {
     avatarUrl: u.avatarUrl, stars, days, langs,
     contributions: u.contributionsCollection.contributionCalendar.totalContributions,
@@ -169,9 +223,9 @@ async function loadData() {
 }
 function demoData() {
   const days = {};
-  const now = new Date();
+  const today = calendarDay();
   for (let i = 0; i < 30; i++) {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+    const d = new Date(today - i * DAY);
     days[d.toISOString().slice(0, 10)] = [0, 3, 1, 0, 7, 12, 2, 0, 5, 0][i % 10];
   }
   return { avatarUrl: null, stars: 12, contributions: 842, repos: 24, followers: 31, days,
@@ -265,7 +319,7 @@ function aboutSvg() {
 }
 
 // ---------- stats ----------
-function statsSvg(d) {
+function statsSvg(d, stamp) {
   const doc = new Doc();
   const W = 830, P = 2;
   let b = "";
@@ -284,26 +338,28 @@ function statsSvg(d) {
 
   // 21-day calendar
   const CX = 462, CW = 46, CG = 6;
-  b += doc.text("Last 21 days", CX, 106, P, C.muted);
+  b += doc.text("Recent activity", CX, 106, P, C.muted);
   "SMTWTFS".split("").forEach((l, i) => { b += doc.text(l, CX + i * (CW + CG) + CW / 2, 138, P, C.muted, "middle"); });
-  const now = new Date();
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const start = today - (now.getUTCDay() + 14) * 86400000;
+  const today = calendarDay();
+  const start = today - (new Date(today).getUTCDay() + 14) * DAY;
   for (let i = 0; i < 21; i++) {
-    const ts = start + i * 86400000;
+    const ts = start + i * DAY;
     const date = new Date(ts);
     const x = CX + (i % 7) * (CW + CG), y = 148 + Math.floor(i / 7) * 42, h = 36;
     if (ts > today) { b += `<path d="${notchD(x + 1, y + 1, CW - 2, h - 2, 4, 2)}" fill="none" stroke="${C.line}" stroke-opacity="${C.lineOpacity}" stroke-width="2" stroke-dasharray="4 4"/>`; continue; }
-    const n = d.days[date.toISOString().slice(0, 10)] || 0;
+    const key = date.toISOString().slice(0, 10);
+    const known = Object.hasOwn(d.days, key);
+    const n = d.days[key] ?? 0;
     const lvl = n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 9 ? 3 : 4;
     b += button(x, y, CW, h, LVL[lvl], lvl ? C.btnRim : C.tileRim, 4, 2);
     if (ts === today) b += `<path d="${notchD(x - 1, y - 1, CW + 2, h + 2, 5, 3)}" fill="none" stroke="${C.accent}" stroke-width="2"/>`;
-    b += doc.text(String(date.getUTCDate()), x + CW / 2, y + 26, P, lvl >= 3 ? C.bg : C.text, "middle");
+    b += doc.text(String(date.getUTCDate()), x + CW / 2, y + 26, P, !known ? C.muted : lvl >= 3 ? C.bg : C.text, "middle");
+    b += `<g><title>${key}: ${known ? n + " contributions" : "No data from GitHub yet"}</title><rect x="${x}" y="${y}" width="${CW}" height="${h}" fill="transparent"/></g>`;
   }
 
   // languages
   const total = Object.values(d.langs).reduce((a, c) => a + c, 0) || 1;
-  const sorted = Object.entries(d.langs).sort((a, c) => c[1] - a[1]);
+  const sorted = Object.entries(d.langs).sort((a, c) => c[1] - a[1] || a[0].localeCompare(c[0], "en"));
   const top = sorted.slice(0, 5);
   const rest = sorted.slice(5).reduce((a, [, v]) => a + v, 0);
   if (rest > 0) top.push(["Other", rest]);
@@ -326,9 +382,11 @@ function statsSvg(d) {
     b += doc.text(label, lx + 20, ly + 2, P, C.text);
     lx += lw;
   });
-  const H = ly + 34;
+  if (!top.length) b += doc.text("No language data", 36, ly + 2, P, C.muted);
+  b += doc.text(`Changed: ${stamp}`, 36, ly + 40, P, C.muted);
+  const H = ly + 60;
   b = `<path d="${notchD(1, 1, W - 2, H - 2, 12, 6)}" fill="${C.bg}" stroke="${C.line}" stroke-opacity="${C.lineOpacity}" stroke-width="2"/>` + b;
-  return doc.svg(W, H, b, "GitHub activity");
+  return doc.svg(W, H, b, "GitHub activity").replace("<defs>", `<!-- data-changed: ${stamp} -->\n<defs>`);
 }
 
 // ---------- link buttons ----------
@@ -351,7 +409,16 @@ const out = (f, s) => writeFileSync(join(root, "assets", f), s);
 
 out("hero.svg", heroSvg(avatar));
 out("about.svg", aboutSvg());
-out("stats.svg", statsSvg(data));
+// Preserve the timestamp when the rendered data has not changed.
+// This avoids a new commit just because the scheduled job ran again.
+let previousStats = "";
+try { previousStats = readFileSync(join(root, "assets", "stats.svg"), "utf8"); } catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+const oldStamp = previousStats.match(/<!-- data-changed: ([0-9A-Za-z :.-]+) -->/)?.[1];
+const stamp = updateStamp();
+const candidate = statsSvg(data, oldStamp || stamp);
+out("stats.svg", candidate === previousStats ? previousStats : statsSvg(data, stamp));
 const links = cfg.links.filter((l) => l.url);
 for (const l of links) out(`link-${l.id}.svg`, linkSvg(l));
 
