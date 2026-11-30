@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hero.svg" width="100%" alt="Hi! I'm SomeEvilAce">
+<img src="assets/hero-live-v2.svg" width="100%" alt="Hi! I'm SomeEvilAce">
 
 </div>
 
