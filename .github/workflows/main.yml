@@ -2,33 +2,45 @@ name: Update profile
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "3,18,33,48 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - profile.json
       - scripts/**
+      - .github/workflows/main.yml
 
 permissions:
   contents: write
 
+concurrency:
+  group: profile-update-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Build assets
         env:
           GH_TOKEN: ${{ secrets.PROFILE_TOKEN || github.token }}
+          PROFILE_TIMEZONE: Europe/Moscow
         run: node scripts/build.mjs
       - name: Commit changes
         run: |
-          git config user.name "profile-bot"
-          git config user.email "profile-bot@users.noreply.github.com"
-          git add -A
-          git diff --cached --quiet || git commit -m "chore: update profile"
-          git push
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- assets/ README.md
+          if git diff --cached --quiet; then
+            echo "No profile changes"
+            exit 0
+          fi
+          git commit -m "chore: update profile"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
