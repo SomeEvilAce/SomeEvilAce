@@ -451,7 +451,7 @@ const avatar = await avatarDataUri(data.avatarUrl);
 mkdirSync(join(root, "assets"), { recursive: true });
 const out = (f, s) => writeFileSync(join(root, "assets", f), s);
 
-out("hero.svg", heroSvg(avatar));
+out("hero-live-v2.svg", heroSvg(avatar));
 out("about.svg", aboutSvg());
 // Preserve the timestamp when the rendered data has not changed.
 // This avoids a new commit just because the scheduled job ran again.
@@ -475,7 +475,7 @@ for (const l of links) out(`link-${l.id}.svg`, linkSvg(l));
 const linkMd = links.map((l) => `<a href="${esc(safeLink(l.url))}"><img src="assets/link-${l.id}.svg" height="48" alt="${esc(l.text)}"></a>`).join("\n  ");
 writeFileSync(join(root, "README.md"), `<div align="center">
 
-<img src="assets/hero.svg" width="100%" alt="${esc(cfg.greeting)} ${esc(cfg.name)}">
+<img src="assets/hero-live-v2.svg" width="100%" alt="${esc(cfg.greeting)} ${esc(cfg.name)}">
 
 </div>
 
@@ -499,4 +499,4 @@ writeFileSync(join(root, "README.md"), `<div align="center">
 
 </div>
 `);
-console.log("built:", ["hero", "about", "stats", ...badges.map(b => b.id), ...links.map((l) => "link-" + l.id)].join(", "));
+console.log("built:", ["hero-live-v2", "about", "stats", ...badges.map(b => b.id), ...links.map((l) => "link-" + l.id)].join(", "));
