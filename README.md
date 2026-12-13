@@ -1,23 +1,21 @@
 <div align="center">
 
-<img src="assets/hero-live-v2.svg" width="100%" alt="Hi! I'm SomeEvilAce">
+<img src="assets/hero-live-v2.svg" width="100%" alt="SomeEvilAce">
 
 </div>
-
-<p align="center">
-  <a href="https://www.openstreetmap.org/search?query=Moscow"><img src="assets/badge-1.svg" height="40" alt="Moscow"></a>
-  <a href="https://www.roblox.com/communities/1100537608"><img src="assets/badge-2.svg" height="40" alt="Roblox"></a>
-  <a href="https://www.blehbinary.org/"><img src="assets/badge-3.svg" height="40" alt="BlehBinary"></a>
-</p>
 
 <div align="center">
 
-<img src="assets/about.svg" width="100%" alt="About">
+<img src="assets/about.svg" width="100%" alt="Where I work">
 
 </div>
 
 <p align="center">
-  <a href="https://acey.acecloud.space/"><img src="assets/link-site.svg" height="48" alt="Website"></a>
+  <a href="https://www.openstreetmap.org/search?query=Moscow"><img src="assets/link-moscow.svg" width="18%" alt="Moscow"></a>
+  <a href="https://www.blehbinary.org/"><img src="assets/link-blehbinary.svg" width="18%" alt="BlehBinary"></a>
+  <a href="https://nxgram.org/"><img src="assets/link-nxgram.svg" width="18%" alt="NxGram"></a>
+  <a href="https://acey.acecloud.space/"><img src="assets/link-portfolio.svg" width="18%" alt="My Portfolio"></a>
+  <a href="mailto:blehbinary@gmail.com"><img src="assets/link-hire.svg" width="18%" alt="Hire me!"></a>
 </p>
 
 <div align="center">
