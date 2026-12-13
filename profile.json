@@ -8,20 +8,48 @@
     "logging systems for games.",
     "web interfaces."
   ],
-  "badges": [
-    { "icon": "pin", "text": "Moscow" },
-    { "icon": "code", "text": "Roblox" },
-    { "icon": "briefcase", "text": "BlehBinary" }
-  ],
+  "badges": [],
   "about": [
-    { "label": "Roblox", "text": "I write code, design maps, and handle administration at 2nd time’s the Charm!" },
-    { "label": "QA", "text": "I test NxGram." },
-    { "label": "BlehBinary", "text": "I run my own studio, offer services, and built the studio website myself." }
+    {
+      "label": "BlehBinary",
+      "text": "I run the studio and build its service catalog, sign-in flow and customer dashboard."
+    },
+    {
+      "label": "Kodek",
+      "text": "I develop admin security tools for the Roblox team at 2nd time's the Charm!"
+    },
+    {
+      "label": "NxGram",
+      "text": "I test features and report interface bugs to the development team."
+    }
   ],
   "links": [
-    { "id": "site", "icon": "globe", "text": "Website", "url": "https://acey.acecloud.space" },
-    { "id": "discord", "icon": "discord", "text": "Discord", "url": "" },
-    { "id": "tiktok", "icon": "tiktok", "text": "TikTok", "url": "" },
-    { "id": "youtube", "icon": "youtube", "text": "YouTube", "url": "" }
-  ]
+    {
+      "id": "moscow",
+      "text": "Moscow",
+      "url": "https://www.openstreetmap.org/search?query=Moscow"
+    },
+    {
+      "id": "blehbinary",
+      "text": "BlehBinary",
+      "url": "https://www.blehbinary.org/"
+    },
+    {
+      "id": "nxgram",
+      "text": "NxGram",
+      "url": "https://nxgram.org/"
+    },
+    {
+      "id": "portfolio",
+      "text": "My Portfolio",
+      "url": "https://acey.acecloud.space/"
+    },
+    {
+      "id": "hire",
+      "text": "Hire me!",
+      "url": "mailto:blehbinary@gmail.com"
+    }
+  ],
+  "intro": "I build responsive websites and tools for Roblox teams.",
+  "stack": "HTML / CSS / JavaScript / Luau / C# / Python"
 }
