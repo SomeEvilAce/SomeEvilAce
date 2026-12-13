@@ -263,7 +263,7 @@ function demoData() {
     days[d.toISOString().slice(0, 10)] = [0, 3, 1, 0, 7, 12, 2, 0, 5, 0][i % 10];
   }
   return { avatarUrl: null, stars: 12, contributions: 842, repos: 24, followers: 31, days,
-    langs: { Lua: 52000, JavaScript: 41000, Python: 18000, HTML: 9000, CSS: 6000, Luau: 3000, Shell: 1000 } };
+    langs: { Lua: 52000, JavaScript: 41000, Python: 18000, HTML: 9000, CSS: 6000, Luau: 3000, Shell: 1000, PowerShell: 1 } };
 }
 // 48px avatar, shown 3x with pixelated scaling = real pixel art
 async function avatarDataUri(url) {
@@ -277,70 +277,38 @@ async function avatarDataUri(url) {
 
 // ---------- hero ----------
 function heroSvg(avatar) {
-  const doc = new Doc();
-  const W = 830, H = 216, X0 = 216;
-  const P = 2, lineY = 164;
-  const typingP = Math.min(P, (650 - X0 - 10) * P / Math.max(1, ...cfg.typing.map(p => textWidth(cfg.typingPrefix + p, P))));
-  let b = `<defs><clipPath id="card"><path d="${notchD(1, 1, W - 2, H - 2, 12, 6)}"/></clipPath><clipPath id="av"><path d="${notchD(36, 36, 144, 144, 12, 6)}"/></clipPath></defs>`;
-  b += `<path d="${notchD(1, 1, W - 2, H - 2, 12, 6)}" fill="${C.bg}"/>`;
-  b += `<g clip-path="url(#card)">${animatedPlasma(650, 0, 180, H)}</g>`;
-  b += `<path d="${notchD(1, 1, W - 2, H - 2, 12, 6)}" fill="none" stroke="${C.line}" stroke-opacity="${C.lineOpacity}" stroke-width="2"/>`;
-
-  // avatar with rim
-  b += `<path d="${notchD(32, 32, 152, 152, 14, 7)}" fill="${C.btnRim}"/>`;
-  if (avatar) b += `<image href="${avatar}" x="36" y="36" width="144" height="144" preserveAspectRatio="xMidYMid slice" style="image-rendering:pixelated" image-rendering="optimizeSpeed" clip-path="url(#av)"/>`;
-  else b += `<path d="${notchD(36, 36, 144, 144, 12, 6)}" fill="${C.logoBg}"/>` + doc.text(cfg.name[0].toUpperCase(), 108, 130, 12, C.accent, "middle");
-
-  b += doc.text(cfg.greeting, X0, 76, P, C.muted);
-  b += doc.text(cfg.name, X0, 128, 4, C.text);
-  b += doc.text(".", X0 + textWidth(cfg.name, 4), 128, 4, C.accent);
-
-  // typing line: prefix + cycling phrases
-  b += doc.text(cfg.typingPrefix, X0, lineY, typingP, C.muted);
-  const typeX = X0 + textWidth(cfg.typingPrefix, typingP);
-  const TYPE = 0.07, DEL = 0.035, HOLD = 1.8, GAP = 0.35;
-  let t = 0;
-  const wins = cfg.typing.map((p) => { const start = t; const held = start + p.length * TYPE + HOLD; const end = held + p.length * DEL; t = end + GAP; return { start, held, end, n: [...p].length }; });
-  const total = t;
-  const disc = (pts, initial) => {
-    const a = [];
-    for (const p of [...pts].sort((m, n) => m[0] - n[0])) { if (a.length && Math.abs(a[a.length - 1][0] - p[0]) < 1e-9) a[a.length - 1] = p; else a.push(p); }
-    if (!a.length || a[0][0] > 0) a.unshift([0, initial]);
-    if (a[a.length - 1][0] < total) a.push([total, a[a.length - 1][1]]);
-    return `keyTimes="${a.map((p) => (p[0] / total).toFixed(5)).join(";")}" values="${a.map((p) => p[1]).join(";")}"`;
-  };
-  let clips = "", typed = "";
-  cfg.typing.forEach((p, i) => {
-    const w = wins[i];
-    const wp = [[0, 0]];
-    for (let k = 1; k <= w.n; k++) wp.push([w.start + k * TYPE, widthOfFirst(p, k, typingP)]);
-    for (let k = 1; k <= w.n; k++) wp.push([w.held + k * DEL, widthOfFirst(p, w.n - k, typingP)]);
-    const xp = wp.map(([tm, v]) => [tm, typeX + v + 2]);
-    const dur = `dur="${total.toFixed(2)}s" repeatCount="indefinite" calcMode="discrete"`;
-    clips += `<clipPath id="c${i}"><rect x="${typeX}" y="${lineY - 20}" width="0" height="30"><animate attributeName="width" ${dur} ${disc(wp, 0)}/></rect></clipPath>`;
-    typed += `<g clip-path="url(#c${i})">${doc.text(p, typeX, lineY, typingP, C.text)}</g>`;
-    typed += `<g opacity="0"><animate attributeName="opacity" ${dur} ${disc([[0, 0], [w.start, 1], [w.end, 0]], 0)}/><rect class="cur" x="${typeX + 2}" y="${lineY - 16}" width="4" height="18" fill="${C.accent}"><animate attributeName="x" ${dur} ${disc(xp, typeX + 2)}/></rect></g>`;
-  });
-  b = `<style>.cur{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}</style><defs>${clips}</defs>` + b + typed;
-
-  return doc.svg(W, H, b, `${cfg.greeting} ${cfg.name}`);
+  const doc = new Doc(), W = 830, H = 208;
+  const x = 35, ax = 651, ay = 29, n = 145;
+  doc.extraDefs = '<pattern id="grid" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="#303030"/></pattern>';
+  let b = '<rect width="830" height="208" fill="#090909"/><rect width="830" height="208" fill="url(#grid)"/>';
+  b += '<clipPath id="av"><path d="' + notchD(ax, ay, n, n, 12, 6) + '"/></clipPath>';
+  b += '<path d="' + notchD(ax, ay, n, n, 12, 6) + '" fill="#18232c"/>';
+  if (avatar) b += '<image href="' + avatar + '" x="'+ax+'" y="'+ay+'" width="'+n+'" height="'+n+'" preserveAspectRatio="xMidYMid slice" style="image-rendering:pixelated" clip-path="url(#av)"/>';
+  else b += doc.text(cfg.name[0], ax+n/2, ay+95, 10, C.accent, "middle");
+  b += doc.text(cfg.name, x, 84, 4, C.text);
+  b += doc.text(".", x + textWidth(cfg.name, 4), 84, 4, C.accent);
+  b += doc.text(cfg.intro, x, 121, Math.min(1.7, 2 * (ax-x-20) / textWidth(cfg.intro, 2)), C.muted);
+  b += doc.text(cfg.stack, x, 168, Math.min(1.65, 2 * (ax-x-20) / textWidth(cfg.stack, 2)), C.muted);
+  return doc.svg(W, H, b, cfg.name + ". " + cfg.intro);
 }
 
 // ---------- about rows (like the site's definition list) ----------
 function aboutSvg() {
-  const doc = new Doc();
-  const W = 830, P = 2, labelW = 200, textX = 36 + labelW, maxW = W - textX - 36, lh = 28;
-  let y = 28, b = "";
-  const rows = cfg.about.map((r) => ({ label: r.label, lines: wrap(r.text, P, maxW) }));
-  const H = 28 + rows.reduce((a, r) => a + Math.max(1, r.lines.length) * lh + 36, 0) + 4;
-  b += `<path d="${notchD(1, 1, W - 2, H - 2, 12, 6)}" fill="${C.bg}" stroke="${C.line}" stroke-opacity="${C.lineOpacity}" stroke-width="2"/>`;
-  rows.forEach((r, i) => {
-    b += doc.text(r.label, 36, y + 24, P, C.accent);
-    r.lines.forEach((ln, j) => { b += doc.text(ln, textX, y + 24 + j * lh, P, C.muted); });
-    y += Math.max(1, r.lines.length) * lh + 36;
-    if (i < rows.length - 1) b += `<rect x="36" y="${y - 18}" width="${W - 72}" height="2" fill="${C.line}" fill-opacity="${C.lineOpacity}"/>`;
+  const doc = new Doc(), W = 830, x = 35, textX = 284;
+  doc.extraDefs = '<pattern id="grid" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="#303030"/></pattern>';
+  let y = 116, b = "";
+  const divider = readFileSync(join(root, "assets", "profile-divider.png")).toString("base64");
+  b += '<path d="M35 32h330m100 0h330" stroke="#fff" stroke-width="2"/><path d="M360 28h8v8h-8zm103 0h8v8h-8z" fill="#fff"/>';
+  b += '<image x="380" y="0" width="70" height="64" href="data:image/png;base64,' + divider + '" style="image-rendering:pixelated"/>';
+  b += doc.text("Where I work", x, 86, 2.8, C.text);
+  cfg.about.forEach(({label,text}) => {
+    b += doc.text(label, x, y+20, 2.3, C.text);
+    const lines = wrap(text, 1.8, W - textX - x);
+    lines.forEach((v,i)=>{ b += doc.text(v,textX,y+20+i*25,1.8,C.muted); });
+    y += Math.max(1,lines.length)*25+28;
+    b += '<path d="M35 '+(y-12)+'h760" stroke="#383838"/>';
   });
-  return doc.svg(W, H, b, "About");
+  return doc.svg(W, y, '<rect width="'+W+'" height="'+y+'" fill="#090909"/><rect width="'+W+'" height="'+y+'" fill="url(#grid)"/>' + b, "Where I work");
 }
 
 // ---------- stats ----------
@@ -348,18 +316,15 @@ function statsSvg(d, stamp) {
   const doc = new Doc();
   const W = 830, P = 2;
   let b = "";
-  b += icon("chart", 36, 30, 3, C.accent);
-  b += doc.text("GitHub activity", 36 + 12 * 3 + 12, 58, 3, C.text);
-
-  const tiles = [["star", d.stars, "Stars"], ["commit", d.contributions, "Contribs"], ["book", d.repos, "Repos"], ["user", d.followers, "Followers"]];
-  tiles.forEach(([ic, val, label], i) => {
-    const x = 36 + (i % 2) * 200, y = 90 + Math.floor(i / 2) * 104, w = 190, h = 92;
-    b += button(x, y, w, h, C.tile, C.tileRim);
-    const [iw, ih] = iconSize(ic, 3);
-    b += icon(ic, x + 16, y + 20 + (24 - ih) / 2, 3, C.accent);
-    b += doc.text(fmt(val), x + 16 + 36 + 8, y + 20 + 24, 3, C.text);
-    b += doc.text(label, x + 16, y + 74, P, C.muted);
+  b += doc.text("GitHub activity", 36, 58, 3, C.text);
+  const tiles = [[d.stars,"Stars"],[d.contributions,"Contributions"],[d.repos,"Repos"],[d.followers,"Followers"]];
+  tiles.forEach(([val,label],i) => {
+    const x = 36 + (i % 2)*200, y = 90 + Math.floor(i/2)*93;
+    b += doc.text(fmt(val),x,y+39,3,C.accent);
+    b += doc.text(label,x,y+68,P,C.muted);
+    b += '<path d="M'+x+' '+(y+76)+'h174" stroke="#424242"/>';
   });
+
 
   // 21-day calendar
   const CX = 462, CW = 46, CG = 6;
@@ -384,18 +349,16 @@ function statsSvg(d, stamp) {
 
   // languages
   const total = Object.values(d.langs).reduce((a, c) => a + c, 0) || 1;
-  const sorted = Object.entries(d.langs).sort((a, c) => c[1] - a[1] || a[0].localeCompare(c[0], "en"));
-  const top = sorted.slice(0, 5);
-  const rest = sorted.slice(5).reduce((a, [, v]) => a + v, 0);
-  if (rest > 0) top.push(["Other", rest]);
+  const top = Object.entries(d.langs).filter(([,v])=>v>0).sort((a,c)=>c[1]-a[1]||a[0].localeCompare(c[0],"en"));
   const LY = 330;
   b += doc.text("Languages", 36, LY, P, C.muted);
   const BW = W - 72;
   let bx = 36;
   top.forEach(([, v], i) => {
-    const w = i === top.length - 1 ? 36 + BW - bx : Math.max(6, Math.round((v / total) * BW));
-    b += `<rect x="${bx}" y="${LY + 16}" width="${Math.max(2, w - 2)}" height="18" fill="${LANG[i % LANG.length]}"/>`;
-    b += `<rect x="${bx}" y="${LY + 16}" width="${Math.max(2, w - 2)}" height="2" fill="#ffffff" fill-opacity=".18"/>`;
+    const end = i === top.length - 1 ? 36 + BW : Math.min(36+BW,bx+(v/total)*BW);
+    const w = end - bx;
+    b += `<rect x="${bx}" y="${LY + 16}" width="${w}" height="18" fill="${LANG[i % LANG.length]}"/>`;
+    b += `<rect x="${bx}" y="${LY + 16}" width="${w}" height="2" fill="#ffffff" fill-opacity=".18"/>`;
     bx += w;
   });
   let lx = 36, ly = LY + 66;
@@ -404,28 +367,24 @@ function statsSvg(d, stamp) {
     const lw = 18 + textWidth(label, P) + 26;
     if (lx + lw > W - 36) { lx = 36; ly += 30; }
     b += `<rect x="${lx}" y="${ly - 12}" width="12" height="12" fill="${LANG[i % LANG.length]}"/>`;
-    b += doc.text(label, lx + 20, ly + 2, P, C.text);
+    b += "<g><title>"+esc(label)+"</title>"+doc.text(label, lx + 20, ly + 2, P, C.text)+"</g>";
     lx += lw;
   });
   if (!top.length) b += doc.text("No language data", 36, ly + 2, P, C.muted);
   b += doc.text(`Changed: ${stamp}`, 36, ly + 40, P, C.muted);
   const H = ly + 60;
-  b = `<path d="${notchD(1, 1, W - 2, H - 2, 12, 6)}" fill="${C.bg}" stroke="${C.line}" stroke-opacity="${C.lineOpacity}" stroke-width="2"/>` + b;
+  doc.extraDefs = '<pattern id="grid" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="#303030"/></pattern>';
+  b = `<rect width="${W}" height="${H}" fill="#090909"/><rect width="${W}" height="${H}" fill="url(#grid)"/>` + b;
   return doc.svg(W, H, b, "GitHub activity").replace("<defs>", `<!-- data-changed: ${stamp} -->\n<defs>`);
 }
 
 // ---------- link buttons ----------
 function linkSvg(l) {
-  const doc = new Doc();
-  const P = 2, h = 48, scale = icons[l.icon].w === 14 ? 2 : 2;
-  const [iw, ih] = iconSize(l.icon, scale);
-  const w = 20 + iw + 12 + textWidth(l.text, P) + 20;
-  let b = button(0, 0, w, h, C.btn, C.btnRim);
-  b += icon(l.icon, 20, (h - ih) / 2, scale, C.text);
-  b += doc.text(l.text, 20 + iw + 12, h / 2 + 8, P, C.text);
-  return doc.svg(w, h, b, l.text);
+  const doc = new Doc(), w = 151, h = 44, hire = l.id === "hire";
+  let b = button(0,0,w,h,hire ? "#18232c" : "#111318",hire ? "#a2c3d6" : "#5b6069",6,2);
+  b += doc.text(l.text, w/2, 28, Math.min(1.65, 2*(w-20)/textWidth(l.text,2)), hire ? C.accent : C.text, "middle");
+  return doc.svg(w,h,b,l.text);
 }
-
 
 function badgeSvg(bd) {
   const doc = new Doc(), P = 2, h = 40;
@@ -442,12 +401,13 @@ const defaultBadgeUrls = {
   briefcase: "https://www.blehbinary.org/",
 };
 function safeLink(value) {
-  try { const url = new URL(value); return url.protocol === "https:" ? url.href : null; } catch { return null; }
+  try { const url = new URL(value); return url.protocol === "https:" || url.href === "mailto:blehbinary@gmail.com" ? url.href : null; } catch { return null; }
 }
 
 // ---------- main ----------
 const data = await loadData();
-const avatar = await avatarDataUri(data.avatarUrl);
+const fallbackAvatar = "data:image/png;base64," + readFileSync(join(root, "assets", "profile-avatar.png")).toString("base64");
+const avatar = await avatarDataUri(data.avatarUrl) || fallbackAvatar;
 mkdirSync(join(root, "assets"), { recursive: true });
 const out = (f, s) => writeFileSync(join(root, "assets", f), s);
 
@@ -472,20 +432,16 @@ const badgeMd = badges.map(b => {
 }).join("\n  ");
 for (const l of links) out(`link-${l.id}.svg`, linkSvg(l));
 
-const linkMd = links.map((l) => `<a href="${esc(safeLink(l.url))}"><img src="assets/link-${l.id}.svg" height="48" alt="${esc(l.text)}"></a>`).join("\n  ");
+const linkMd = links.map((l) => `<a href="${esc(safeLink(l.url))}"><img src="assets/link-${l.id}.svg" width="18%" alt="${esc(l.text)}"></a>`).join("\n  ");
 writeFileSync(join(root, "README.md"), `<div align="center">
 
-<img src="assets/hero-live-v2.svg" width="100%" alt="${esc(cfg.greeting)} ${esc(cfg.name)}">
+<img src="assets/hero-live-v2.svg" width="100%" alt="${esc(cfg.name)}">
 
 </div>
 
-<p align="center">
-  ${badgeMd}
-</p>
-
 <div align="center">
 
-<img src="assets/about.svg" width="100%" alt="About">
+<img src="assets/about.svg" width="100%" alt="Where I work">
 
 </div>
 
